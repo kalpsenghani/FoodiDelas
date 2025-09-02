@@ -1,25 +1,53 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   Text, 
   TouchableOpacity, 
   Image, 
-  StyleSheet 
+  StyleSheet,
+  ActivityIndicator
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import CountdownTimer from '../common/CountdownTimer';
+import { DEFAULT_IMAGES } from '../../utils/foodImages';
 
 const OfferCard = ({ offer, onPress }) => {
   const { restaurant, title, description, discount, expiresAt } = offer;
+  const [imageLoading, setImageLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  
+  // Get fallback image based on category or use default
+  const getFallbackImage = () => {
+    if (offer.category && DEFAULT_IMAGES[offer.category]) {
+      return DEFAULT_IMAGES[offer.category];
+    }
+    return DEFAULT_IMAGES.food;
+  };
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
       <View style={styles.imageContainer}>
         <Image 
-          source={{ uri: restaurant.image || 'https://via.placeholder.com/300x200' }} 
+          source={{ 
+            uri: imageError ? getFallbackImage() : (restaurant.image || getFallbackImage())
+          }} 
           style={styles.image}
           resizeMode="cover"
+          onLoadStart={() => setImageLoading(true)}
+          onLoadEnd={() => setImageLoading(false)}
+          onError={() => {
+            setImageError(true);
+            setImageLoading(false);
+          }}
         />
+        
+        {/* Loading Indicator */}
+        {imageLoading && (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#FF6B35" />
+          </View>
+        )}
+        
         <View style={styles.discountBadge}>
           <Text style={styles.discountText}>{discount}</Text>
         </View>
@@ -73,6 +101,18 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+  },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   discountBadge: {
     position: 'absolute',

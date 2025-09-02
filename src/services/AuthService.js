@@ -1,23 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-// Temporary auth for testing - switch back to firebaseConfig when Firebase is set up
 import { 
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
-  updateProfile,
-  tempAuth
-} from './tempAuthConfig';
-// import { 
-//   signInWithEmailAndPassword,
-//   createUserWithEmailAndPassword,
-//   signOut,
-//   onAuthStateChanged,
-//   sendPasswordResetEmail,
-//   updateProfile
-// } from 'firebase/auth';
-// import { auth } from './firebaseConfig';
+  updateProfile
+} from 'firebase/auth';
+import { auth } from './firebaseConfig';
 
 const AUTH_TOKEN_KEY = 'auth_token';
 const USER_DATA_KEY = 'user_data';
@@ -30,7 +20,7 @@ class AuthService {
 
   // Initialize auth state listener
   initializeAuthListener(callback) {
-    this.authStateListener = onAuthStateChanged(null, (user) => {
+    this.authStateListener = onAuthStateChanged(auth, (user) => {
       this.currentUser = user;
       if (user) {
         this.saveUserData(user);
@@ -59,9 +49,11 @@ class AuthService {
       };
       await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData));
       
-      // Save auth token
-      const token = await user.getIdToken();
-      await AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+      // Save auth token - check if getIdToken method exists
+      if (user && typeof user.getIdToken === 'function') {
+        const token = await user.getIdToken();
+        await AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+      }
     } catch (error) {
       console.error('Error saving user data:', error);
     }
@@ -110,7 +102,7 @@ class AuthService {
   // Sign out
   async signOut() {
     try {
-      await signOut(null);
+      await signOut(auth);
       await this.clearUserData();
     } catch (error) {
       console.error('Error signing out:', error);
@@ -121,7 +113,7 @@ class AuthService {
   // Refresh auth token
   async refreshToken() {
     try {
-      if (this.currentUser) {
+      if (this.currentUser && typeof this.currentUser.getIdToken === 'function') {
         const token = await this.currentUser.getIdToken(true);
         await AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
         return token;
@@ -141,7 +133,7 @@ class AuthService {
       
       if (userData && token) {
         // Verify token is still valid
-        const currentUser = tempAuth.currentUser;
+        const currentUser = auth.currentUser;
         if (currentUser) {
           return true;
         }

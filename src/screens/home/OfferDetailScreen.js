@@ -3,6 +3,12 @@ import { View, Text, StyleSheet } from 'react-native';
 
 const OfferDetailScreen = ({ route }) => {
   const { offer } = route.params || {};
+  
+  // Convert the serialized date back to Date object if it exists
+  const offerWithDate = offer ? {
+    ...offer,
+    expiresAt: offer.expiresAt ? new Date(offer.expiresAt) : null
+  } : null;
 
   return (
     <View style={styles.container}>

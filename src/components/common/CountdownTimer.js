@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Text, StyleSheet } from 'react-native';
 
-const CountdownTimer = ({ expiresAt }) => {
+const CountdownTimer = ({ expiresAt, compact = false }) => {
   const [timeLeft, setTimeLeft] = useState('');
 
   useEffect(() => {

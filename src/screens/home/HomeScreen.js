@@ -5,12 +5,22 @@ import {
   FlatList, 
   StyleSheet, 
   RefreshControl, 
-  Alert 
+  Alert,
+  TouchableOpacity,
+  SafeAreaView,
+  StatusBar,
+  ScrollView,
+  Image,
+  Dimensions
 } from 'react-native';
 import * as Location from 'expo-location';
-import OfferCard from '../../components/offers/OfferCard';
-import FilterChips from '../../components/common/FilterChips';
+import Icon from 'react-native-vector-icons/Ionicons';
+import ModernOfferCard from '../../components/offers/ModernOfferCard';
+import ModernFilterChips from '../../components/common/ModernFilterChips';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import { COLORS, TYPOGRAPHY, SPACING, COMMON_STYLES, RADIUS, SHADOWS } from '../../constants/theme';
+
+const { width } = Dimensions.get('window');
 
 const HomeScreen = ({ navigation }) => {
   const [offers, setOffers] = useState([]);
@@ -127,9 +137,14 @@ const HomeScreen = ({ navigation }) => {
   };
 
   const renderOfferCard = ({ item }) => (
-    <OfferCard 
+    <ModernOfferCard 
       offer={item} 
-      onPress={() => navigation.navigate('OfferDetail', { offer: item })}
+      onPress={() => navigation.navigate('OfferDetail', { 
+        offer: {
+          ...item,
+          expiresAt: item.expiresAt.toISOString() // Convert Date to string for serialization
+        }
+      })}
     />
   );
 
@@ -150,13 +165,41 @@ const HomeScreen = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
-      <FilterChips 
+    <SafeAreaView style={styles.container}>
+      <StatusBar backgroundColor={COLORS.background} barStyle="dark-content" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <View style={styles.locationContainer}>
+            <Icon name="location" size={16} color={COLORS.textSecondary} />
+            <Text style={styles.locationText}>Your Location</Text>
+            <Icon name="chevron-down" size={16} color={COLORS.textSecondary} />
+          </View>
+          
+          <TouchableOpacity style={styles.profileButton}>
+            <Icon name="person-circle-outline" size={28} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        </View>
+        
+        {/* Search Bar */}
+        <TouchableOpacity 
+          style={styles.searchBar}
+          onPress={() => navigation.navigate('Search')}
+        >
+          <Icon name="search" size={20} color={COLORS.textSecondary} />
+          <Text style={styles.searchPlaceholder}>Search for restaurants, deals...</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Filters */}
+      <ModernFilterChips 
         filters={filters}
         selectedFilter={selectedFilter}
         onFilterSelect={setSelectedFilter}
       />
       
+      {/* Offers List */}
       <FlatList
         data={getFilteredOffers()}
         renderItem={renderOfferCard}
@@ -165,44 +208,102 @@ const HomeScreen = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#FF6B35']}
-            tintColor="#FF6B35"
+            colors={[COLORS.accent]}
+            tintColor={COLORS.accent}
           />
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
+        style={styles.list}
       />
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    ...COMMON_STYLES.container,
+  },
+  
+  header: {
+    backgroundColor: COLORS.background,
+    paddingHorizontal: SPACING.base,
+    paddingBottom: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.base,
+  },
+  
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  
+  locationText: {
+    fontSize: TYPOGRAPHY.fontSize.base,
+    fontWeight: TYPOGRAPHY.fontWeight.medium,
+    color: COLORS.textPrimary,
+    marginHorizontal: SPACING.sm,
+  },
+  
+  profileButton: {
+    padding: SPACING.xs,
+  },
+  
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: SPACING.md,
+    paddingHorizontal: SPACING.base,
+    paddingVertical: SPACING.md,
+    marginTop: SPACING.sm,
+  },
+  
+  searchPlaceholder: {
+    fontSize: TYPOGRAPHY.fontSize.base,
+    color: COLORS.textSecondary,
+    marginLeft: SPACING.md,
     flex: 1,
-    backgroundColor: '#f8f9fa',
   },
+  
+  list: {
+    flex: 1,
+    backgroundColor: COLORS.backgroundSecondary,
+  },
+  
   listContainer: {
-    padding: 16,
-    paddingTop: 8,
+    padding: SPACING.base,
+    paddingTop: SPACING.sm,
   },
+  
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 100,
+    paddingTop: SPACING['5xl'],
   },
+  
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#666',
-    marginBottom: 8,
+    fontSize: TYPOGRAPHY.fontSize.xl,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.textSecondary,
+    marginBottom: SPACING.sm,
   },
+  
   emptySubtitle: {
-    fontSize: 16,
-    color: '#999',
+    fontSize: TYPOGRAPHY.fontSize.base,
+    color: COLORS.textTertiary,
     textAlign: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: SPACING['2xl'],
+    lineHeight: TYPOGRAPHY.lineHeight.relaxed * TYPOGRAPHY.fontSize.base,
   },
 });
 
