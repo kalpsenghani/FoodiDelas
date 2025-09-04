@@ -1,0 +1,449 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String               @id @default(cuid())
+  email                 String               @unique
+  emailVerified         Boolean              @default(false)
+  emailVerificationToken String?
+  password             String?
+  googleId             String?              @unique
+  appleId              String?              @unique
+  
+  // Profile Information
+  firstName            String
+  lastName             String
+  phone                String?
+  phoneVerified        Boolean              @default(false)
+  avatar               String?
+  dateOfBirth          DateTime?
+  gender               String?
+  
+  // Location & Preferences (converted to strings for SQLite)
+  defaultLocation      String?              // JSON string: {"lat": 0, "lng": 0, "address": ""}
+  locationRadius       Int                  @default(5) // km
+  cuisinePreferences   String?              // Comma-separated string: "Italian,Chinese,Mexican"
+  priceRangePreference String?              // Comma-separated string: "$,$$,$$$"
+  dietaryRestrictions  String?              // Comma-separated string: "Vegetarian,Gluten-Free"
+  
+  // Gamification
+  points               Int                  @default(0)
+  totalPointsEarned    Int                  @default(0)
+  currentTier          String               @default("BRONZE") // BRONZE, SILVER, GOLD, PLATINUM
+  joinDate            DateTime             @default(now())
+  lastActiveDate      DateTime             @default(now())
+  streakDays          Int                  @default(0)
+  
+  // App Settings (converted to strings for SQLite)
+  notificationSettings String               @default("{}")
+  appSettings         String               @default("{}")
+  isActive            Boolean              @default(true)
+  
+  // Relationships
+  favoriteRestaurants RestaurantFavorite[]
+  offerRedemptions    OfferRedemption[]
+  pointsTransactions  PointsTransaction[]
+  reviews             Review[]
+  checkIns            CheckIn[]
+  achievements        UserAchievement[]
+  notifications       Notification[]
+  supportTickets      SupportTicket[]
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("users")
+}
+
+model Restaurant {
+  id                  String               @id @default(cuid())
+  
+  // Authentication
+  email               String               @unique
+  password            String
+  emailVerified       Boolean              @default(false)
+  verificationToken   String?
+  
+  // Business Information
+  businessName        String
+  displayName         String
+  description         String?
+  website             String?
+  phone               String
+  
+  // Location (converted to string for SQLite)
+  address             String
+  city                String
+  state               String
+  country             String
+  zipCode             String
+  coordinates         String                // JSON string: {"lat": 0, "lng": 0}
+  
+  // Business Details (converted to strings for SQLite)
+  cuisineTypes        String?              // Comma-separated string: "Italian,Chinese"
+  priceRange          String               // $, $$, $$$
+  businessHours       String               // JSON string: {"monday": {"open": "09:00", "close": "17:00"}}
+  amenities           String?              // Comma-separated string: "WiFi,Parking,Outdoor"
+  capacity            Int?
+  
+  // Media (converted to strings for SQLite)
+  images              String?              // Comma-separated string: "url1,url2,url3"
+  menuImages          String?              // Comma-separated string: "url1,url2,url3"
+  logoUrl             String?
+  coverImageUrl       String?
+  
+  // Business Verification
+  isVerified          Boolean              @default(false)
+  businessLicense     String?
+  taxId               String?
+  verificationStatus  String               @default("PENDING") // PENDING, APPROVED, REJECTED
+  verifiedAt          DateTime?
+  
+  // Subscription & Plan
+  subscriptionPlan    String               @default("FREE") // FREE, BASIC, PREMIUM
+  subscriptionExpiry  DateTime?
+  monthlyOfferLimit   Int                  @default(5)
+  
+  // Performance Metrics
+  totalViews          Int                  @default(0)
+  totalRedemptions    Int                  @default(0)
+  averageRating       Float                @default(0)
+  totalRevenue        Float                @default(0)
+  
+  // Status
+  isActive            Boolean              @default(true)
+  isSuspended         Boolean              @default(false)
+  suspensionReason    String?
+  
+  // External Integrations
+  yelpId              String?
+  googlePlaceId       String?
+  foursquareId        String?
+  
+  // Relationships
+  offers              Offer[]
+  reviews             Review[]
+  favorites           RestaurantFavorite[]
+  checkIns            CheckIn[]
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("restaurants")
+}
+
+model Offer {
+  id                  String               @id @default(cuid())
+  restaurantId        String
+  restaurant          Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  
+  // Offer Details
+  title               String
+  description         String
+  terms               String?
+  
+  // Discount Information
+  discountType        String               // PERCENTAGE, FIXED_AMOUNT, BOGO, FREE_ITEM
+  discountValue       Float
+  originalPrice       Float?
+  finalPrice          Float?
+  minimumOrder        Float?
+  
+  // Validity & Limits (converted to strings for SQLite)
+  validFrom           DateTime
+  validUntil          DateTime
+  validDays           String?              // Comma-separated string: "MONDAY,TUESDAY,WEDNESDAY"
+  validHours          String?              // JSON string: {"start": "10:00", "end": "14:00"}
+  maxRedemptions      Int?
+  maxPerUser          Int                  @default(1)
+  currentRedemptions  Int                  @default(0)
+  
+  // Targeting (converted to string for SQLite)
+  targetAudience      String?              // JSON string: {"age": "18-25", "location": "downtown"}
+  isExclusive         Boolean              @default(false) // Premium users only
+  
+  // Media & Promotion
+  imageUrl            String?
+  isFeatures          Boolean              @default(false)
+  priority            Int                  @default(0)
+  
+  // Performance Tracking
+  views               Int                  @default(0)
+  shares              Int                  @default(0)
+  saves               Int                  @default(0)
+  
+  // Status
+  isActive            Boolean              @default(true)
+  isApproved          Boolean              @default(true)
+  rejectionReason     String?
+  
+  // Relationships
+  redemptions         OfferRedemption[]
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("offers")
+}
+
+model OfferRedemption {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  offerId             String
+  offer               Offer                @relation(fields: [offerId], references: [id])
+  
+  // Redemption Details
+  redemptionCode      String               @unique
+  qrCode              String               // Base64 QR code
+  
+  // Usage Tracking (converted to string for SQLite)
+  isUsed              Boolean              @default(false)
+  usedAt              DateTime?
+  usageLocation       String?              // JSON string: {"lat": 0, "lng": 0}
+  
+  // Points & Revenue
+  pointsEarned        Int                  @default(100)
+  amountSaved         Float
+  commissionAmount    Float                // What restaurant pays
+  
+  // Verification
+  verificationMethod  String?              // QR_SCAN, MANUAL_CODE, STAFF_CONFIRM
+  verifiedBy          String?              // Staff member or system
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("offer_redemptions")
+}
+
+model PointsTransaction {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  
+  type                String               // EARNED, REDEEMED, EXPIRED, BONUS
+  amount              Int
+  source              String               // OFFER_REDEMPTION, CHECK_IN, REVIEW, REFERRAL, ADMIN
+  sourceId            String?              // ID of related offer, review, etc.
+  description         String
+  
+  // Redemption specific
+  redemptionType      String?              // CREDIT, EXCLUSIVE_OFFER, FREE_DELIVERY
+  redemptionValue     Float?
+  
+  // Metadata (converted to string for SQLite)
+  metadata            String?              // JSON string
+  expiresAt           DateTime?
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("points_transactions")
+}
+
+model Review {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  restaurantId        String?
+  restaurant          Restaurant?          @relation(fields: [restaurantId], references: [id])
+  offerId             String?
+  
+  rating              Int                  // 1-5
+  title               String?
+  content             String
+  images              String?              // Comma-separated string: "url1,url2,url3"
+  
+  // Verification
+  isVerified          Boolean              @default(false)
+  verificationMethod  String?              // RECEIPT, LOCATION, MANUAL
+  
+  // Engagement
+  helpfulVotes        Int                  @default(0)
+  reportedCount       Int                  @default(0)
+  isHidden           Boolean              @default(false)
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("reviews")
+}
+
+model CheckIn {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  restaurantId        String
+  restaurant          Restaurant           @relation(fields: [restaurantId], references: [id])
+  
+  // Location (converted to string for SQLite)
+  location            String               // JSON string: {"lat": 0, "lng": 0}
+  pointsEarned        Int                  @default(50)
+  isVerified          Boolean              @default(false)
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("check_ins")
+}
+
+model Achievement {
+  id                  String               @id @default(cuid())
+  name                String               @unique
+  description         String
+  category            String               // EXPLORER, SOCIALIZER, SAVER, STREAK
+  iconUrl             String
+  requirements        String               // JSON string: {"type": "OFFER_COUNT", "value": 10}
+  pointsReward        Int                  @default(0)
+  isActive            Boolean              @default(true)
+  
+  userAchievements    UserAchievement[]
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  achievementId       String
+  achievement         Achievement           @relation(fields: [achievementId], references: [id])
+  
+  unlockedAt          DateTime             @default(now())
+  
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+model Notification {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  
+  type                String               // OFFER_ALERT, ACHIEVEMENT, POINTS, SYSTEM
+  title               String
+  message             String
+  data                String?              // JSON string
+  
+  isRead              Boolean              @default(false)
+  readAt              DateTime?
+  
+  // Delivery tracking
+  pushSent            Boolean              @default(false)
+  emailSent           Boolean              @default(false)
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("notifications")
+}
+
+model RestaurantFavorite {
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  restaurantId        String
+  restaurant          Restaurant           @relation(fields: [restaurantId], references: [id])
+  
+  createdAt           DateTime             @default(now())
+  
+  @@id([userId, restaurantId])
+  @@map("restaurant_favorites")
+}
+
+model SupportTicket {
+  id                  String               @id @default(cuid())
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  
+  subject             String
+  message             String
+  category            String               // TECHNICAL, BILLING, FEATURE, OTHER
+  priority            String               @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status              String               @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  
+  attachments         String?              // Comma-separated string: "url1,url2,url3"
+  adminResponse       String?
+  resolvedAt          DateTime?
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("support_tickets")
+}
+
+model PaymentMethod {
+  id                  String               @id @default(cuid())
+  userId              String
+  
+  // Stripe Integration
+  stripePaymentMethodId String             @unique
+  type                String               // CARD, DIGITAL_WALLET
+  lastFour            String?
+  brand               String?              // visa, mastercard, etc.
+  isDefault           Boolean              @default(false)
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("payment_methods")
+}
+
+model Transaction {
+  id                  String               @id @default(cuid())
+  userId              String
+  
+  // Transaction Details
+  type                String               // POINTS_PURCHASE, SUBSCRIPTION, COMMISSION
+  amount              Float
+  currency            String               @default("USD")
+  status              String               // PENDING, COMPLETED, FAILED, REFUNDED
+  
+  // Payment Processing
+  stripeTransactionId String?
+  paymentMethodId     String?
+  
+  // Metadata
+  description         String
+  metadata            String?              // JSON string
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("transactions")
+}
+
+model SystemSetting {
+  key                 String               @id
+  value               String
+  description         String?
+  
+  updatedAt           DateTime             @updatedAt
+  
+  @@map("system_settings")
+}
+
+model AuditLog {
+  id                  String               @id @default(cuid())
+  
+  entityType          String               // USER, RESTAURANT, OFFER
+  entityId            String
+  action              String               // CREATE, UPDATE, DELETE, LOGIN
+  performedBy         String?              // User ID or SYSTEM
+  ipAddress           String?
+  userAgent           String?
+  
+  oldValues           String?              // JSON string
+  newValues           String?              // JSON string
+  metadata            String?              // JSON string
+  
+  createdAt           DateTime             @default(now())
+  
+  @@map("audit_logs")
+}

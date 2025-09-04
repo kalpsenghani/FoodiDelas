@@ -134,3 +134,5 @@ export const DEFAULT_IMAGES = {
   coffee: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&h=600&fit=crop&crop=center',
   dessert: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=800&h=600&fit=crop&crop=center',
 };
+
+
